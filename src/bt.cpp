@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstring>
 #include "bt.h"
+#include "tilt_steering.h"
 #include <queue>
 #include <unordered_map>
 #include <vector>
@@ -1359,9 +1360,7 @@ static void PORT_FAST_FUNC(l2cap_packet_handler)(uint8_t packet_type, uint16_t c
                     // blacklist (treated as user-explicit re-pair in PS+Share mode).
                     bt_blacklist_remove(current_device_addr);
 
-                    if (!get_config().disable_pico_led) {
-                        port::led_set(true);
-                    }
+                    port::led_set(tilt_steering_is_enabled() && !get_config().disable_pico_led);
                     inactive_time = port::now_us();
 
                     printf("Init DualSense\n");

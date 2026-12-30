@@ -12,6 +12,7 @@
 #include "button_utils.h"
 #include "lightbar.h"
 #include "status_gpio.h"
+#include "tilt_steering.h"
 #include "utils.h"
 #include "port/port.h"
 
@@ -358,7 +359,7 @@ void set_config(const uint8_t *new_config, const uint16_t len) {
         gpio_on_disconnect();
     }
 
-    port::led_set(!config.body.disable_pico_led);
+    port::led_set(tilt_steering_is_enabled() && !config.body.disable_pico_led);
     SetStateData state{};
     const auto &lightbar = config.body.lightbar;
     if (previous.red != lightbar.red || previous.green != lightbar.green ||

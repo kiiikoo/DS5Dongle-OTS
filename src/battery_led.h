@@ -6,6 +6,8 @@
 
 #pragma once
 
+#include <cstdint>
+
 void battery_led_init(void);
 
 // Call once per main-loop iteration. Drives the LED blink while the
@@ -24,3 +26,7 @@ void battery_led_note_report(void);
 // it was at the moment of disconnect, or briefly resume blinking during
 // reconnect retries while interrupt_in_data still reports low battery.
 void battery_led_on_disconnect(void);
+
+// Temporarily hold off low-battery blinking for `duration_ms` so a mode change
+// indicator (steady ON/OFF on triple-click) stays visible even at <=10% battery.
+void battery_led_suppress(uint32_t duration_ms);

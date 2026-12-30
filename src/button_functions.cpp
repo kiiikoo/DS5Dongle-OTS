@@ -10,6 +10,9 @@
 #include "bt.h"
 #include "config.h"
 #include "tilt_steering.h"
+#if ENABLE_BATT_LED
+#include "battery_led.h"
+#endif
 
 // Gesture thresholds, in samples at the 100 ms (10 Hz) poll cadence.
 static constexpr int HOLD_SAMPLES = 15;         // ~1.5 s held -> clear all pairings
@@ -21,29 +24,6 @@ static int button_press_samples = 0;
 static int button_wait_samples = 0;
 static int button_click_count = 0;
 static uint32_t button_last_check_ms = 0;
-// Non-blocking dongle LED feedback for triple-click tilt steering toggle
-// (1 flash = OFF / normal DualSense, 2 flashes = ON / upright wheel steering).
-static int tilt_led_steps_remaining = 0;
-
-static void tilt_led_start(bool enabled) {
-    if (!bt_is_connected()) return;
-    tilt_led_steps_remaining = enabled ? 4 : 2;
-    port::led_set(false);
-}
-
-static void tilt_led_tick() {
-    if (tilt_led_steps_remaining <= 0) return;
-    if (!bt_is_connected()) {
-        tilt_led_steps_remaining = 0;
-        return;
-    }
-    tilt_led_steps_remaining--;
-    if (tilt_led_steps_remaining == 0) {
-        port::led_set(!get_config().disable_pico_led);
-    } else {
-        port::led_set((tilt_led_steps_remaining % 2) == 1);
-    }
-}
 
 // Act on a completed click sequence once the inter-click window closes.
 static void button_dispatch(int clicks) {
@@ -61,8 +41,16 @@ static void button_dispatch(int clicks) {
         // On targets without a software bootloader reboot (BL616 Haute 4DS),
         // triple-click toggles GT7-style upright tilt steering so other games
         // get a stock DualSense LeftStickX without reflashing.
+        // Steady LED reflects the active mode while connected: ON = tilt ON,
+        // OFF = normal gamepad mode. Hold off low-battery blink briefly so the
+        // new state is immediately readable even at <=10% battery.
         const bool enabled = tilt_steering_toggle();
-        tilt_led_start(enabled);
+#if ENABLE_BATT_LED
+        battery_led_suppress(3000);
+#endif
+        if (bt_is_connected()) {
+            port::led_set(enabled && !get_config().disable_pico_led);
+        }
         printf("[BTN] BOOTSEL triple click - tilt steering %s\n", enabled ? "ON" : "OFF");
     }
 }
@@ -81,7 +69,6 @@ void button_check() {
     button_last_check_ms = now;
 
     bt_blacklist_persist_if_dirty();
-    tilt_led_tick();
 
     bool pressed = port::boot_button_pressed();
 

@@ -8,6 +8,7 @@
 #include <cstdint>
 
 #include "config.h"
+#include "tilt_steering.h"
 #include "utils.h"
 
 extern USBGetStateData interrupt_in_data;
@@ -20,6 +21,7 @@ constexpr uint8_t  THRESHOLD_LEVEL = 1;          // PowerPercent <= 1 (i.e. <= 1
 
 uint64_t last_report_us = 0;
 uint64_t last_toggle_us = 0;
+uint64_t suppress_until_us = 0;
 bool     blinking       = false;
 bool     led_state      = false;
 
@@ -28,6 +30,7 @@ bool     led_state      = false;
 void battery_led_init(void) {
     last_report_us = 0;
     last_toggle_us = 0;
+    suppress_until_us = 0;
     blinking = false;
     led_state = false;
 }
@@ -45,11 +48,24 @@ void battery_led_on_disconnect(void) {
     led_state = false;
     last_report_us = 0;
     last_toggle_us = 0;
+    suppress_until_us = 0;
     port::led_set(false);
+}
+
+void battery_led_suppress(uint32_t duration_ms) {
+    blinking = false;
+    led_state = false;
+    suppress_until_us = port::now_us() + static_cast<uint64_t>(duration_ms) * 1000u;
 }
 
 void battery_led_tick(void) {
     const uint64_t now = port::now_us();
+    if (suppress_until_us != 0) {
+        if (now < suppress_until_us) {
+            return;
+        }
+        suppress_until_us = 0;
+    }
     if (last_report_us == 0 || (now - last_report_us) >= REPORT_STALE_US) {
         // No fresh data — bt.cpp owns the LED while disconnected. If we
         // were mid-blink when the report went stale, force the LED off
@@ -82,8 +98,8 @@ void battery_led_tick(void) {
         }
     } else if (blinking) {
         blinking = false;
-        // Battery recovered or now charging — restore steady-state LED per the user
-        // preference flag (LED off when disabled, otherwise the bt.cpp connected = on state).
-        port::led_set(!get_config().disable_pico_led);
+        // Battery recovered or now charging — restore steady-state mode LED
+        // (ON when tilt steering is enabled, OFF when disabled).
+        port::led_set(tilt_steering_is_enabled() && !get_config().disable_pico_led);
     }
 }
