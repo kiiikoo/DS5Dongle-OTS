@@ -62,6 +62,7 @@ set(FW_SOURCES
     "${SRC_DIR}/wake.cpp"
     "${SRC_DIR}/button_shortcut.cpp"
     "${SRC_DIR}/touchpad_mouse.cpp"
+    "${SRC_DIR}/tilt_steering.cpp"
     "${SRC_DIR}/wdl_resample.cpp"
     "${SRC_DIR}/port/bl616/port_bl616.cpp"
     "${SRC_DIR}/port/bl616/bt_transport_bl616.cpp"

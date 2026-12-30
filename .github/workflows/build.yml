@@ -21,5 +21,5 @@ jobs:
       picow: false
       waveshare: false
       no_batt_led_check: false
-      esp32s31: true
+      esp32s31: false
       bl616_haute: true

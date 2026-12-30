@@ -19,6 +19,7 @@
 #include "usb.h"
 #include "button_shortcut.h"
 #include "touchpad_mouse.h"
+#include "tilt_steering.h"
 #if ENABLE_SERIAL
 #include "pico/stdio_usb.h"
 #endif
@@ -55,6 +56,7 @@ void PORT_FAST_FUNC(interrupt_loop)() {
         USBGetStateData report = interrupt_in_data;
         touchpad_mouse_filter_report(report);
         button_remap_apply(report, port::now_ms());
+        tilt_steering_filter_report(report);
         if (!tud_hid_report(0x01, &report, sizeof(report))) {
             printf("[USBHID] tud_hid_report error\n");
         }
@@ -74,6 +76,7 @@ void PORT_FAST_FUNC(interrupt_loop)() {
     if (should_send) {
         touchpad_mouse_filter_report(report);
         button_remap_apply(report, port::now_ms());
+        tilt_steering_filter_report(report);
         if (!tud_hid_report(0x01, &report, sizeof(report))) {
             printf("[USBHID] tud_hid_report error\n");
 
@@ -159,9 +162,11 @@ void PORT_FAST_FUNC(on_bt_data)(CHANNEL_TYPE channel, uint8_t *data, uint16_t le
         memcpy(&interrupt_in_data, data + 3, sizeof(interrupt_in_data));
         if (bt_is_connected()) {
             player_lights.update(interrupt_in_data, get_config().player_light_battery, update_state);
+            tilt_steering_tick(interrupt_in_data);
         } else {
             player_lights = {};
             button_remap_reset();
+            tilt_steering_reset();
         }
         if (!usb_keyboard_only && !usb_reconfiguring) {
             button_shortcut_tick(interrupt_in_data);
