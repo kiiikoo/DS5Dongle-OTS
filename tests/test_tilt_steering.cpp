@@ -196,6 +196,42 @@ int main() {
         assert_near_u8(f.left_stick_x(), 96, 3, "wrap_invert_gamma");
     }
 
-    std::printf("PASS: all 10 tilt_steering test groups passed.\n");
+    // 11. Toggle OFF passes physical LeftStickX through untouched; toggle ON
+    //     resets state cleanly and resumes steering override.
+    {
+        tilt_steering_reset();
+        if (!tilt_steering_is_enabled()) tilt_steering_toggle();
+        assert(tilt_steering_is_enabled());
+
+        USBGetStateData s = make_upright(45.0f, 90.0f, ts);
+        s.LeftStickX = 42;
+        tilt_steering_tick(s);
+        tilt_steering_filter_report(s);
+        assert_near_u8(s.LeftStickX, 191, 2, "toggle_on_overrides_lx");
+
+        const bool after_off = tilt_steering_toggle();
+        assert(!after_off && !tilt_steering_is_enabled());
+
+        USBGetStateData normal = make_upright(45.0f, 90.0f, ts + kTicksPer4Ms);
+        normal.LeftStickX = 42;
+        tilt_steering_tick(normal);
+        tilt_steering_filter_report(normal);
+        assert_near_u8(normal.LeftStickX, 42, 0, "toggle_off_passthrough_left");
+
+        normal.LeftStickX = 213;
+        tilt_steering_filter_report(normal);
+        assert_near_u8(normal.LeftStickX, 213, 0, "toggle_off_passthrough_right");
+
+        const bool after_on = tilt_steering_toggle();
+        assert(after_on && tilt_steering_is_enabled());
+
+        USBGetStateData back_on = make_upright(0.0f, 90.0f, ts + 2 * kTicksPer4Ms);
+        back_on.LeftStickX = 42;
+        tilt_steering_tick(back_on);
+        tilt_steering_filter_report(back_on);
+        assert_near_u8(back_on.LeftStickX, 128, 0, "toggle_back_on_resets_and_overrides");
+    }
+
+    std::printf("PASS: all 11 tilt_steering test groups passed.\n");
     return 0;
 }

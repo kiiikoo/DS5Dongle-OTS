@@ -37,6 +37,8 @@ public:
         : cfg_(cfg) {}
 
     void reset();
+    void set_enabled(bool enabled);
+    bool enabled() const { return cfg_.enabled; }
     void update(const USBGetStateData& state);
     uint8_t left_stick_x() const { return stick_x_; }
     float angle_deg() const { return angle_deg_; }
@@ -55,5 +57,7 @@ private:
 };
 
 void tilt_steering_reset();
+bool tilt_steering_is_enabled();
+bool tilt_steering_toggle();
 void tilt_steering_tick(const USBGetStateData& state);
 void tilt_steering_filter_report(USBGetStateData& report);

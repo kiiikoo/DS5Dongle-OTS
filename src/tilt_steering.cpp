@@ -34,6 +34,11 @@ void TiltSteeringFilter::reset() {
     stick_x_ = 128;
 }
 
+void TiltSteeringFilter::set_enabled(bool enabled) {
+    cfg_.enabled = enabled;
+    reset();
+}
+
 uint8_t TiltSteeringFilter::map_angle_to_stick(float angle_deg) const {
     float deg = cfg_.invert ? -angle_deg : angle_deg;
     const float dz = cfg_.deadzone_deg;
@@ -149,6 +154,16 @@ void TiltSteeringFilter::update(const USBGetStateData& state) {
 
 void PORT_FAST_FUNC(tilt_steering_reset)() {
     g_tilt_steering.reset();
+}
+
+bool tilt_steering_is_enabled() {
+    return g_tilt_steering.enabled();
+}
+
+bool tilt_steering_toggle() {
+    const bool next = !g_tilt_steering.enabled();
+    g_tilt_steering.set_enabled(next);
+    return next;
 }
 
 void PORT_FAST_FUNC(tilt_steering_tick)(const USBGetStateData& state) {
